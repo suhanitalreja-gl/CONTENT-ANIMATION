@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<!--
+PLACEHOLDER player template. Replace with the team's fixed HTML template.
+The builder replaces these tokens:
+  {{TITLE}}  {{TAGLINE}}  {{SEGMENT_JSON}}
+SEGMENT_JSON = {"scenes":[{"kind","title","html","audio"(data URI),"start","duration"}],
+                "subtitles":[{"scene","text","start","end"}], "total": seconds}
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<style>
+  html, body { margin: 0; background: #111; color: #fff; font-family: Montserrat, Arial, sans-serif; }
+  #stage { position: relative; width: 1920px; height: 1080px; margin: 0 auto; overflow: hidden; background: #1b1f2a; transform-origin: top left; }
+  #head { position: absolute; left: 80px; top: 40px; }
+  #head h1 { margin: 0; font-size: 44px; }
+  #head p { margin: 6px 0 0; font-size: 24px; opacity: .7; }
+  #scene { position: absolute; left: 80px; top: 160px; width: 1760px; height: 780px; }
+  #sub { position: absolute; left: 80px; right: 80px; bottom: 40px; text-align: center; font-size: 34px; min-height: 48px; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px; background: #000; text-align: center; }
+  button { font-size: 16px; padding: 6px 14px; margin: 0 4px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="head"><h1>{{TITLE}}</h1><p>{{TAGLINE}}</p></div>
+  <div id="scene"></div>
+  <div id="sub"></div>
+</div>
+<div id="bar">
+  <button id="play">Play</button>
+  <button id="srt">Download SRT</button>
+  <span id="clock"></span>
+</div>
+<script>
+const SEG = {{SEGMENT_JSON}};
+const sceneEl = document.getElementById("scene"), subEl = document.getElementById("sub");
+const audios = SEG.scenes.map(s => { const a = new Audio(s.audio); a.preload = "auto"; return a; });
+let t0 = null, current = -1, playing = false;
+
+function fit() {
+  const s = Math.min(window.innerWidth / 1920, (window.innerHeight - 50) / 1080, 1);
+  document.getElementById("stage").style.transform = "scale(" + s + ")";
+}
+window.addEventListener("resize", fit); fit();
+
+function show(i) {
+  if (i === current) return;
+  current = i;
+  sceneEl.innerHTML = i >= 0 ? SEG.scenes[i].html : "";
+}
+function tick() {
+  if (!playing) return;
+  const t = (performance.now() - t0) / 1000;
+  document.getElementById("clock").textContent = t.toFixed(1) + " / " + SEG.total.toFixed(1) + " s";
+  let i = SEG.scenes.findIndex(s => t >= s.start && t < s.start + s.duration);
+  if (i < 0 && t >= SEG.total) { playing = false; return; }
+  if (i >= 0) {
+    show(i);
+    const s = SEG.scenes[i];
+    if (audios[i].paused && t >= s.start + 0.5 && !audios[i].ended) audios[i].play();
+  }
+  const line = SEG.subtitles.find(l => t >= l.start && t < l.end);
+  subEl.textContent = line ? line.text : "";
+  requestAnimationFrame(tick);
+}
+document.getElementById("play").onclick = () => {
+  audios.forEach(a => { a.pause(); a.currentTime = 0; });
+  t0 = performance.now(); playing = true; current = -1; tick();
+};
+document.getElementById("srt").onclick = () => {
+  const stamp = x => { const ms = Math.round(x * 1000), p = (n, w) => String(n).padStart(w, "0");
+    return p(Math.floor(ms / 3600000), 2) + ":" + p(Math.floor(ms / 60000) % 60, 2) + ":" + p(Math.floor(ms / 1000) % 60, 2) + "," + p(ms % 1000, 3); };
+  const text = SEG.subtitles.map((l, n) => (n + 1) + "\n" + stamp(l.start) + " --> " + stamp(l.end) + "\n" + l.text + "\n").join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = "captions.srt"; a.click();
+};
+show(0);
+</script>
+</body>
+</html>

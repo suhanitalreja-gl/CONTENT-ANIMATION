@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "content-pipeline"
+version = "0.1.0"
+description = "Excel row -> multi-LLM research -> KNOWLEDGE -> segment plan -> narrated animated HTML segments"
+requires-python = ">=3.11"
+
+[project.scripts]
+content-pipeline = "pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

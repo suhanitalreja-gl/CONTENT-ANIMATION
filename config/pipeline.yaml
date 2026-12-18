@@ -1,0 +1,100 @@
+# Pipeline settings. Edit values here, not in code.
+
+# Where outputs go: <output_root>/<program_name>/week-<n>-<name>/
+output_root: "."
+
+# Program name: where to read it from the Excel file.
+#   type: filename  -> the Excel file name without extension
+#   type: sheet     -> the active sheet name
+#   type: column    -> a column in the week's row (set `column`)
+# TODO(user): confirm where the program name lives.
+program_name:
+  type: filename
+  column: null
+
+# Excel headings -> input fields. Headings are matched case-insensitively.
+excel:
+  sheet: null            # null = active sheet
+  header_row: 1
+  columns:
+    week: "Week"
+    learning_outcomes: "Learning outcomes"
+    conceptual_topics: "Conceptual topics"
+    tools: "Tools used this week"
+    seed_material: "Seed material"
+    today: "Today"
+    product_window: "Product window"
+  defaults:
+    product_window: "six months"
+
+# Scheduled KNOWLEDGE refresh (GitHub Actions, Mon/Wed/Fri 09:00 IST).
+# TODO(user): commit the Excel file (or a copy) and list the weeks to keep fresh.
+refresh:
+  excel: "programs/program.xlsx"
+  weeks: []
+
+# Research: one call per provider, same prompt. Cost target is per call (USD).
+# The cap is enforced by limits set BEFORE the call; actual cost is logged after.
+research:
+  cost_target_usd: 1.00
+  providers:
+    openai:
+      enabled: true
+      model: "gpt-6.2-sol"
+      max_tool_calls: 20
+      max_output_tokens: 20000
+      reasoning_effort: "medium"
+    gemini:
+      enabled: true
+      model: "gemini-4-carbon"
+      max_output_tokens: 20000     # Gemini grounding has no search-count limit
+    claude:
+      enabled: true
+      model: "claude-opus-5-5"
+      max_searches: 20
+      max_output_tokens: 20000
+      effort: "medium"
+      max_pause_resumes: 5
+
+# Models used outside research.
+models:
+  reconcile: "gpt-6.2-sol"
+  segment_plan: "gpt-6.2-sol"
+  script: "gpt-6.2-sol"
+  html: "gpt-6.2-sol"
+
+# Prices in USD per 1M tokens (and per 1,000 searches). Used only to log cost.
+# TODO(user): fill the OpenAI and Gemini prices; null means "cost not logged".
+prices:
+  "gpt-6.2-sol":     {input: null, output: null, per_1k_searches: null}
+  "gemini-4-carbon": {input: null, output: null, per_1k_searches: null}
+  "claude-opus-5-5": {input: 4.00, output: 20.00, per_1k_searches: 10.00}
+
+retry:
+  attempts: 5
+  base_delay_seconds: 2
+  max_delay_seconds: 60
+
+voice:
+  engine: "edge-tts"
+  voice: "en-US-AndrewMultilingualNeural"
+  rate: "+0%"
+
+subtitles:
+  max_chars_per_line: 70
+
+# Automated checks (Gate 2 input). Replace with the skills rules once they arrive.
+checks:
+  scene_order:
+    first: ["cover", "agenda"]
+    last: "summary"
+  narration:
+    banned_patterns:
+      - "\u2014"            # em dash
+      - "\u2013"            # en dash
+      - "\\bin today's fast-paced world\\b"
+      - "\\blet's dive in\\b"
+  visual_overlap:
+    enabled: true
+    canvas: {width: 1920, height: 1080}
+    min_overlap_px: 4
